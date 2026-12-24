@@ -1,7 +1,7 @@
 첨부한 STDRIVEG600 데이터시트(`.md`), 원본 스키메틱, BOM(`.md`)과 이 워크스페이스의 `AGENTS.md`, `kicad` MCP 도구, 그리고 `scripts\autoroute.py`를 사용해서 초안용 KiCad PCB 프로젝트를 단계별 가이드 형태로 설계해 줘.
 
 ### [내 설계 요구사항]
-- 작업 디렉토리: `C:\Users\4g030\Downloads\KICAD_TEST\MCP_TEST`
+- 작업 디렉토리: `C:\Users\id\Downloads\KICAD_TEST\MCP_TEST`
 - 설계 대상: STDRIVEG600 기반 600V 하프브리지 게이트 드라이버 보드
 - 기준 파일 우선순위: 회로 연결 및 부품 구성은 **첨부한 원본 스키메틱**을 최우선 기준으로 삼고, 전기적 제약과 레이아웃 규칙은 **`DS_stdriveg600.md`**를 따를 것. (BOM과 스키메틱 간 불일치 부품이 있으면 Step 1에서 보고하고 내 확인을 받을 것)
 
