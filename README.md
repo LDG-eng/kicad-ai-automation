@@ -157,6 +157,6 @@ KiCad GUI를 건드리지 않고 파일 기반으로 자동배선과 검증을 �
 
 ---
 
-## 참고 자료
+## 참고 자료 (출처)
 
 - [Wellcoms KiCad AI 자동화 가이드](https://www.wellcoms.co.kr/info/145/#doc-sec-1)
