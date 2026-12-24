@@ -86,8 +86,35 @@ KiCad GUI를 건드리지 않고 파일 기반으로 자동배선과 검증을 �
   - Microsoft Store 버전의 경우 `%APPDATA%\Claude`가 아닌 `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`을 읽는 경로 특성을 확인해 두 경로 모두에 `kicad` MCP 서버(`full` 프로필, `write` 모드) 등록.
   - `kicad_get_server_info`, `kicad_get_project_info`, `pcb_get_board_summary`, `pcb_get_layers` 도구 정상 응답 검증 완료.
 
-### 8단계: 실행 자동화 및 설계 프롬프트 구성
-- 더블클릭 실행 배치 파일 및 데이터시트 기반 회로·PCB 설계 프롬프트 템플릿 구성 완료.
+### 8단계: 단일 통합 런처 및 `kicad-autoroute` MCP 서버 구축
+
+실행 자동화, 자동배선 MCP 연동, 설계 가이드 문서를 하나로 통합해 구성했습니다.
+
+- **`start_claude_kicad.bat` (단일 통합 런처)**
+  - Claude Desktop 실행, 자동배선, 웹 대시보드, 환경 점검 기능을 하나의 배치 파일로 통합 제공합니다.
+  - 실행 시 포터블 JRE 25 경로(`KICAD_MCP_JAVA_EXECUTABLE`)와 워크스페이스 기본 루트 설정을 자동으로 구성합니다.
+- **`autoroute_mcp.py` (`kicad-autoroute` 로컬 MCP 서버)**
+  - KiCad 내장 Python 표준 라이브러리만으로 동작하며, Claude Desktop 및 `.vscode/mcp.json`에 자동 등록됩니다.
+  - **제공 도구**
+    - `get_kicad_agent_rules`: `AGENTS.md` 설계 규칙 및 워크스페이스 내 보드 목록 조회
+    - `autoroute_board`: `autoroute.py` 파이프라인(`--gui.enabled=false --router.automatic_neckdown=false` → 트레이스 폭 보정(widen) → Zone 리필 → `*_routed.kicad_pcb` 비파괴 저장 → DRC)을 Claude 채팅창에서 직접 실행
+    - `run_board_drc`: 보드 단독 헤드리스 DRC 실행
+    - `check_kicad_environment`: 5대 핵심 구성 요소 상태 점검
+  - **제공 리소스 / 프롬프트**: `kicad://workspace/AGENTS.md`, `kicad://workspace/design-guide`, `kicad_pcb_design_rules`
+- **설계 가이드 문서**
+  - 통합 런처 및 MCP 도구 워크플로에 맞춘 `AGENTS.md` 및 `AI_PCB_설계가이드_프롬프트.md`를 함께 구성했습니다.
+
+#### `start_claude_kicad.bat` 사용 방법
+
+| 실행 방법 | 동작 |
+| :--- | :--- |
+| **그냥 더블클릭** | 통합 메뉴(`[1] Claude`, `[2] 자동배선`, `[3] 웹 대시보드`, `[4] 환경 점검`) 표시 후 3초 뒤 `[1] Claude Desktop` 자동 실행 |
+| **`.kicad_pcb` 파일 드래그 앤 드롭** | 메뉴 대기 없이 즉시 자동배선 실행 (`*_routed.kicad_pcb` + `*.drc.json` 생성) |
+| **프로젝트 폴더 / `.kicad_pro` 드래그 앤 드롭** | 해당 프로젝트를 활성 폴더로 지정해 즉시 Claude Desktop 실행 |
+| `start_claude_kicad.bat --autoroute ...` | CLI에서 자동배선 실행 (`--min-width 0.25 --passes 80` 등 옵션 전달 가능) |
+| `start_claude_kicad.bat --dashboard` | `kicad-mcp-pro` 웹 대시보드(`http://127.0.0.1:3334`) 실행 |
+| `start_claude_kicad.bat --check` | 5개 핵심 구성 요소 환경 점검 실행 |
+| `start_claude_kicad.bat --sync-only` | Claude 재시작 없이 MCP 설정 파일만 갱신 |
 
 ---
 
