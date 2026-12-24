@@ -126,6 +126,28 @@ KiCad GUI를 건드리지 않고 파일 기반으로 자동배선과 검증을 �
 
 ---
 
+## 저장소 제외 항목 및 클론 후 필수 준비
+
+용량 제한과 개인 환경 보호를 위해 아래 항목은 GitHub 저장소에서 제외되어 있습니다.
+
+| 제외 항목 | 제외 이유 |
+| :--- | :--- |
+| `.vscode/mcp.json` | 로컬 사용자 이름 및 절대 경로 포함 (`start_claude_kicad.bat` 실행 시 자동 생성) |
+| `tools/jre25/` (179 MB), `tools/freerouting-2.5.0.jar` (61.6 MB) | GitHub 파일 용량 제한 |
+| `Work/` 전체 | 개인 설계 프로젝트 |
+
+> [!IMPORTANT]
+> 저장소를 클론한 직후에는 `tools\` 폴더가 비어 있어 자동배선이 동작하지 않습니다. 아래 두 파일을 직접 받아 지정된 경로에 배치한 뒤 런처를 실행하세요.
+
+1. **FreeRouting 2.5.0 JAR 다운로드**
+   - [FreeRouting Releases](https://github.com/freerouting/freerouting/releases)에서 `freerouting-2.5.0.jar`를 다운로드해 `tools\freerouting-2.5.0.jar`에 배치합니다.
+2. **포터블 JRE 25 다운로드**
+   - [Adoptium Temurin OpenJDK](https://adoptium.net/)에서 Windows x64용 JRE 25 (`.zip`)를 다운로드해 `tools\jre25\` 경로에 압축 해제합니다. (`tools\jre25\bin\java.exe`가 존재하도록 구성)
+3. **MCP 설정 자동 생성**
+   - `start_claude_kicad.bat --sync-only` 또는 런처를 실행하면 현재 PC 경로에 맞춰 `.vscode/mcp.json`과 Claude Desktop 설정이 자동 생성됩니다.
+
+---
+
 ## 추가 보완 스크립트
 
 실행 중 IPC 연결이 끊기거나 MCP 권한 모드(`read`/`write`)를 전환해야 할 때 사용할 수 있는 유틸리티입니다.
