@@ -1,40 +1,58 @@
-PC에 KiCad 10.0.9가 설치 후 프롬포트
-이 워크스페이스에서 `kicad-mcp-pro`와 `FreeRouting 2.5.0`을 연동한 **KiCad AI 자동 PCB 설계 환경**을 구축하려고 해.
+PC에 KiCad 10.0.9가 설치된 상태야.
+이 워크스페이스에서 `kicad-mcp-pro`와 `FreeRouting 2.5.0`, 그리고 `AGENTS.md` 규칙·자동배선용 로컬 MCP(`kicad-autoroute`)를 연동한 **KiCad AI 자동 PCB 설계 환경**을 구축하려고 해.
 아래 순서대로 **내 OS와 실제 설치 경로를 먼저 확인하면서** 단계별로 설치·설정·검증을 진행해 줘. 각 단계가 끝날 때마다 성공 여부를 확인하고 다음으로 넘어가.
 
 ### 1단계: 현재 환경 및 KiCad 경로 확인
-- 현재 OS, 작업 디렉터리(워크스페이스 경로), Python 설치 여부 확인
-- KiCad 10.0.9 설치 경로와 `kicad-cli` 실행 파일 경로 탐색 (`kicad-cli --version` 실행 확인)
+- 현재 OS, 작업 디렉터리(워크스페이스 경로), 시스템 Python 설치 여부 확인
+- KiCad 10.0.9 설치 경로, `kicad-cli` 실행 파일 경로(`kicad-cli --version`), 그리고 **`pcbnew` 모듈이 포함된 KiCad 내장 Python**(`python.exe -c "import pcbnew; print(pcbnew.Version())"`) 확인
 - KiCad 사용자 설정 폴더 경로 확인 (Windows: `%APPDATA%\kicad\10.0`, macOS: `~/Library/Preferences/kicad/10.0`)
+- (Windows) 서드파티 프로그램이 `TMPDIR`을 `Documents` 하위로 지정해 제어된 폴더 액세스 충돌을 일으키지 않는지 확인하고, 모든 스크립트·런처·MCP 설정에서 `TMPDIR`을 `%LOCALAPPDATA%\Temp`로 고정할 것
 
 ### 2단계: uv / uvx 설치 및 kicad-mcp-pro 테스트
-- `uv` / `uvx`가 설치되어 있는지 확인하고, 없으면 설치 (`pip install --user uv` 등 현재 환경에 맞게)
-- `uvx kicad-mcp-pro --version` 및 `uvx kicad-mcp-pro health`를 실행해서 `kicad-cli` 탐지가 정상적으로 되는지 검증
+- `uv` / `uvx`가 설치되어 있는지 확인하고, 없으면 설치 (`pip install --user uv` 또는 공식 설치 스크립트)
+- 반드시 **`--python 3.13`** 옵션을 붙여 `uvx --python 3.13 kicad-mcp-pro --version` 및 `uvx --python 3.13 kicad-mcp-pro health`를 실행해 `kicad-cli` 탐지가 정상적으로 되는지 검증
 
 ### 3단계: KiCad IPC API 서버 활성화 및 라이브러리 테이블 초기화
-- KiCad 설정 폴더의 `kicad_common.json`에서 `"api": { "enable_server": true }`로 설정 (기존 설정 유지)
+- KiCad 설정 폴더의 `kicad_common.json`에서 `"api": { "enable_server": true }`로 설정 (기존 설정 보존)
 - 같은 설정 폴더에 `sym-lib-table`, `fp-lib-table` 파일이 비어 있거나 없으면, KiCad 설치 경로의 `template` 폴더에서 복사해 초기화
 
 ### 4단계: FreeRouting 2.5.0 + 포터블 JRE 25 설치
 - 워크스페이스 안에 `tools/` 폴더 생성
 - `tools/` 안에 FreeRouting v2.5.0 JAR 다운로드 (`https://github.com/freerouting/freerouting/releases/download/v2.5.0/freerouting-2.5.0.jar`)
   - 주의: 네이티브 CLI 빌드는 DSN 로드 시 크래시 버그가 있으므로 반드시 `.jar` 버전을 사용할 것
-- 시스템 Java와 충돌하지 않도록 Adoptium Temurin JRE 25 포터블 버전을 `tools/` 안에 다운로드 및 압축 해제
-- 포터블 JRE 25의 `java`로 `freerouting-2.5.0.jar --help`가 정상 실행되는지 확인
+- 시스템 Java와 충돌하지 않도록 Adoptium Temurin JRE 25 포터블 버전을 `tools/jre25/`에 다운로드 및 압축 해제
+- 포터블 JRE 25의 `java`로 아래 옵션이 경고 없이 동작하는지 `--help`로 확인:
+  - JVM 옵션: `-Duser.language=en -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dfile.encoding=UTF-8` (주의: `-l en`은 FreeRouting 2.5.0에서 로그 폴더를 생성하므로 사용하지 말 것)
+  - 배치 옵션: `--gui.enabled=false --router.automatic_neckdown=false --api_server.enabled=false --mcp_server.enabled=false --usage_and_diagnostic_data.disable_analytics=true --profile.allow_telemetry=false`
 
-### 5단계: MCP 서버 설정 파일 생성
-- 현재 사용 중인 VS Code AI 에이전트(또는 `.vscode/mcp.json`) 형식에 맞춰 `kicad` MCP 서버 설정을 작성해 줘.
-- 반드시 아래 옵션과 1단계에서 찾은 실제 경로를 반영할 것:
-  - command: `uvx` (절대 경로 권장)
-  - args: `["kicad-mcp-pro", "--transport", "stdio", "--profile", "full", "--mode", "write", "--project-dir", "<현재 워크스페이스 경로>"]`
-  - env: `KICAD_MCP_KICAD_CLI`, `KICAD_CLI_PATH`, `KICAD_MCP_WORKSPACE_ROOT`
+### 5단계: 자동배선 파이프라인 및 로컬 MCP 브리지(`scripts/`) 작성
+KiCad 내장 Python(표준 라이브러리 + `pcbnew`, 추가 패키지 설치 없음)으로 동작하는 아래 5개 스크립트를 `scripts/`에 작성해 줘:
+1. `scripts/kicad_common.py`: 공통 경로, `TMPDIR` 보안 보정, FreeRouting 필수/배치 옵션, 보드 잠금(`~*.lck`) 감지, `kicad-cli pcb drc` 실행 유틸리티
+2. `scripts/dsn_export.py`: 풋프린트·보드 외곽선(`Edge.Cuts`) 사전 검증 포함 Specctra DSN 내보내기
+3. `scripts/ses_import.py`:
+   - 원본 `.kicad_pcb`는 절대 덮어쓰지 않고 `*_routed.kicad_pcb`로 저장
+   - 넥다운 버그 완화를 위해 규정폭(`max(넷클래스 트랙 폭, 보드 최소 트랙 폭, --min-width)`) 미만 트레이스를 widen (KiCad 10 SWIG 버그 회피를 위해 반드시 `board.GetDesignSettings().m_NetSettings.GetEffectiveNetClass(net_name)` 사용)
+   - 구리 영역(Zone) refill 수행
+   - 원본 보드의 `.kicad_pro`(넷클래스)와 `.kicad_dru`(커스텀 DRC 규칙)를 `*_routed` 사본에도 자동 복사한 뒤 `kicad-cli pcb drc` 실행
+4. `scripts/autoroute.py`: DSN 내보내기 → FreeRouting 2.5.0(타임아웃 워치독 및 미배선 넷 로그 출력 포함) → SES 임포트/widen/refill/규칙 동기화 → DRC 원샷 파이프라인 (인자 없을 시 파일 선택 창 지원)
+5. `scripts/autoroute_mcp.py`:
+   - `kicad-autoroute` 로컬 MCP(stdio) 서버: `AGENTS.md` 규칙 리소스·프롬프트 제공 및 `get_kicad_agent_rules`, `autoroute_board`, `run_board_drc`, `check_kicad_environment` 도구 노출
+   - `--sync-config`: Claude Desktop(MS Store판·일반판 모두) 및 `.vscode/mcp.json`에 `kicad` + `kicad-autoroute` 두 MCP 서버를 기존 설정 손상 없이 안전하게 동기화
+   - `--check-env`: 5대 구성 요소(`kicad-cli`, `pcbnew`, `uvx + kicad-mcp-pro`, `JRE 25`, `FreeRouting JAR`) 일괄 점검
 
-### 6단계: 자동배선 연동 스크립트 및 규칙 파일(`AGENTS.md`) 생성
-- 워크스페이스 루트에 `AGENTS.md`를 만들어 아래 규칙을 기록해 줘:
-  1. 무간섭 원칙: 파일 기반 + `kicad-cli` + KiCad 내장 Python(`pcbnew`)으로 백그라운드 작업
-  2. FreeRouting 2.5.0 실행 시 `--gui.enabled=false --router.automatic_neckdown=false` 옵션 사용
-  3. SES 임포트 후 넥다운 버그 완화를 위해 규정폭 미만 트레이스를 규정폭으로 widen하는 `pcbnew` 후처리 수행 후 DRC 검증
-- `scripts/` 폴더에 `dsn_export.py`(Specctra DSN 내보내기)와 `ses_import.py`(SES 적용 + 트레이스 폭 후처리) 기본 스크립트도 작성해 줘.
+### 6단계: MCP 설정, 통합 런처(`start_claude_kicad.bat`), `AGENTS.md` 및 `.gitignore` 생성
+- `scripts/autoroute_mcp.py --sync-config`로 `.vscode/mcp.json`과 Claude Desktop 설정을 동기화:
+  - `kicad` 서버: `uvx --python 3.13 kicad-mcp-pro --transport stdio --profile full --mode write --project-dir <프로젝트 경로>`
+  - `kicad` env: `KICAD_MCP_KICAD_CLI`, `KICAD_CLI_PATH`, `KICAD_MCP_WORKSPACE_ROOT`(외부 프로젝트 폴더 실행 시 자동 확장), `KICAD_MCP_PROJECT_DIR`, `KICAD_MCP_FREEROUTING_JAR`, `KICAD_MCP_JAVA_EXECUTABLE`, `TMPDIR`
+  - `kicad-autoroute` 서버: KiCad 내장 Python `-u scripts/autoroute_mcp.py`
+- 단일 통합 런처 `start_claude_kicad.bat` 작성 (인코딩 오류 방지를 위해 순수 ASCII):
+  - 더블클릭: 통합 메뉴 표시 후 입력 없으면 3초 뒤 Claude Desktop 자동 실행 (`[1] Claude`, `[2] 자동배선`, `[3] 웹 대시보드 :3334`, `[4] 환경 점검`)
+  - `.kicad_pcb` 드래그 앤 드롭: 즉시 헤드리스 자동배선 실행
+  - 프로젝트 폴더 / `.kicad_pro` 드래그 앤 드롭: 해당 프로젝트를 활성 폴더로 지정해 즉시 Claude Desktop 실행
+  - CLI 플래그 지원: `--claude`, `--autoroute`, `--dashboard`, `--check`, `--sync-only`
+- 워크스페이스 루트에 `AGENTS.md`(무간섭·비파괴 원칙, FreeRouting 2.5.0 옵션, SES 후처리 및 규칙 동기화, `TMPDIR` 규칙, 파일 구성 요약) 작성
+- 개별 KiCad 프로젝트는 자동화 엔진과 분리된 독립 폴더(예: `Work/`)에 보관하도록 구성하고, `tools/`는 유지하면서 `.history/`, `*_autoroute/`, `.vscode/`, `.kicad-mcp-backups/`, `~*.lck`, `__pycache__/` 등만 제외하는 `.gitignore` 작성
+- 마지막으로 `start_claude_kicad.bat --check`와 `autoroute_mcp.py` JSON-RPC 핸드셰이크 테스트로 전체 동작을 검증
 
 ### 진행 방식
 - 먼저 **1단계(환경 확인)**부터 실행하고 결과를 알려줘.
