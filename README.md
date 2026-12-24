@@ -95,7 +95,7 @@ KiCad GUI를 건드리지 않고 파일 기반으로 자동배선과 검증을 �
 
 1. 설계하고자 하는 회로의 **Schematic / Datasheet** 파일을 준비해 첨부합니다.
 2. 아래 예시 프롬프트를 작업 환경과 설계 의도에 맞게 수정한 뒤 Claude 대화창에 붙여넣어 실행합니다.
-   - [설계 요청 예시 프롬프트 (`Prompt_example.md`)](https://github.com/LDG-eng/kicad-ai-automation/blob/main/Save%20Prompt/Prompt_example.md)
+   - [AI_PCB_설계가이드](https://github.com/LDG-eng/kicad-ai-automation/blob/main/Example/AI_PCB_Design_Guide_Prompt.md)
 
 ---
 
