@@ -58,6 +58,7 @@ Desktop.ini
 *.temp
 
 # --- Optional: uncomment below to exclude personal projects / datasheets from GitHub ---
+README_old.md
 Work/
 datasheets/
 
