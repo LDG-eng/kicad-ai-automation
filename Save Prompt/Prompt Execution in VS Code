@@ -1,0 +1,40 @@
+PC에 KiCad 10.0.9가 설치 후 프롬포트
+이 워크스페이스에서 `kicad-mcp-pro`와 `FreeRouting 2.5.0`을 연동한 **KiCad AI 자동 PCB 설계 환경**을 구축하려고 해.
+아래 순서대로 **내 OS와 실제 설치 경로를 먼저 확인하면서** 단계별로 설치·설정·검증을 진행해 줘. 각 단계가 끝날 때마다 성공 여부를 확인하고 다음으로 넘어가.
+
+### 1단계: 현재 환경 및 KiCad 경로 확인
+- 현재 OS, 작업 디렉터리(워크스페이스 경로), Python 설치 여부 확인
+- KiCad 10.0.9 설치 경로와 `kicad-cli` 실행 파일 경로 탐색 (`kicad-cli --version` 실행 확인)
+- KiCad 사용자 설정 폴더 경로 확인 (Windows: `%APPDATA%\kicad\10.0`, macOS: `~/Library/Preferences/kicad/10.0`)
+
+### 2단계: uv / uvx 설치 및 kicad-mcp-pro 테스트
+- `uv` / `uvx`가 설치되어 있는지 확인하고, 없으면 설치 (`pip install --user uv` 등 현재 환경에 맞게)
+- `uvx kicad-mcp-pro --version` 및 `uvx kicad-mcp-pro health`를 실행해서 `kicad-cli` 탐지가 정상적으로 되는지 검증
+
+### 3단계: KiCad IPC API 서버 활성화 및 라이브러리 테이블 초기화
+- KiCad 설정 폴더의 `kicad_common.json`에서 `"api": { "enable_server": true }`로 설정 (기존 설정 유지)
+- 같은 설정 폴더에 `sym-lib-table`, `fp-lib-table` 파일이 비어 있거나 없으면, KiCad 설치 경로의 `template` 폴더에서 복사해 초기화
+
+### 4단계: FreeRouting 2.5.0 + 포터블 JRE 25 설치
+- 워크스페이스 안에 `tools/` 폴더 생성
+- `tools/` 안에 FreeRouting v2.5.0 JAR 다운로드 (`https://github.com/freerouting/freerouting/releases/download/v2.5.0/freerouting-2.5.0.jar`)
+  - 주의: 네이티브 CLI 빌드는 DSN 로드 시 크래시 버그가 있으므로 반드시 `.jar` 버전을 사용할 것
+- 시스템 Java와 충돌하지 않도록 Adoptium Temurin JRE 25 포터블 버전을 `tools/` 안에 다운로드 및 압축 해제
+- 포터블 JRE 25의 `java`로 `freerouting-2.5.0.jar --help`가 정상 실행되는지 확인
+
+### 5단계: MCP 서버 설정 파일 생성
+- 현재 사용 중인 VS Code AI 에이전트(또는 `.vscode/mcp.json`) 형식에 맞춰 `kicad` MCP 서버 설정을 작성해 줘.
+- 반드시 아래 옵션과 1단계에서 찾은 실제 경로를 반영할 것:
+  - command: `uvx` (절대 경로 권장)
+  - args: `["kicad-mcp-pro", "--transport", "stdio", "--profile", "full", "--mode", "write", "--project-dir", "<현재 워크스페이스 경로>"]`
+  - env: `KICAD_MCP_KICAD_CLI`, `KICAD_CLI_PATH`, `KICAD_MCP_WORKSPACE_ROOT`
+
+### 6단계: 자동배선 연동 스크립트 및 규칙 파일(`AGENTS.md`) 생성
+- 워크스페이스 루트에 `AGENTS.md`를 만들어 아래 규칙을 기록해 줘:
+  1. 무간섭 원칙: 파일 기반 + `kicad-cli` + KiCad 내장 Python(`pcbnew`)으로 백그라운드 작업
+  2. FreeRouting 2.5.0 실행 시 `--gui.enabled=false --router.automatic_neckdown=false` 옵션 사용
+  3. SES 임포트 후 넥다운 버그 완화를 위해 규정폭 미만 트레이스를 규정폭으로 widen하는 `pcbnew` 후처리 수행 후 DRC 검증
+- `scripts/` 폴더에 `dsn_export.py`(Specctra DSN 내보내기)와 `ses_import.py`(SES 적용 + 트레이스 폭 후처리) 기본 스크립트도 작성해 줘.
+
+### 진행 방식
+- 먼저 **1단계(환경 확인)**부터 실행하고 결과를 알려줘.
